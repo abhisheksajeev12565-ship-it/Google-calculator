@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaming Calculator</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;padding:18px;
+ display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at top,#25205a,#080b18 65%);
+ color:white;font-family:Arial,sans-serif
+}
+.app{
+ width:100%;max-width:390px;padding:20px;
+ background:#11182d;border:1px solid #5146a8;
+ border-radius:24px;box-shadow:0 0 25px #5947ff55
+}
+h2{text-align:center;color:#a99aff;letter-spacing:2px}
+.subtitle{text-align:center;color:#8b91b0;font-size:12px}
+.display{
+ background:#080d1b;border:1px solid #5146a8;
+ border-radius:15px;padding:20px;margin:20px 0
+}
+#screen{
+ width:100%;background:transparent;border:0;
+ color:#b9adff;text-align:right;font-size:32px;outline:0
+}
+.buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+button{
+ border:1px solid #444b78;border-radius:12px;
+ padding:17px 4px;background:#202a47;
+ color:white;font-size:18px;font-weight:bold
+}
+button:active{background:#6251cb}
+.operator{background:#5141a4}
+.clear{background:#9e315a}
+.equal{background:#087e77}
+h3{color:#b5aaff;font-size:15px;margin-top:23px}
+.apps{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.apps a{
+ padding:15px 5px;text-align:center;text-decoration:none;
+ color:white;background:#202a47;border:1px solid #5146a8;
+ border-radius:12px;font-weight:bold
+}
+.action{width:100%;margin-top:12px;font-size:14px}
+#history{
+ background:#080d1b;padding:12px;border-radius:12px;
+ margin-top:15px;white-space:pre-line;font-size:13px;
+ color:#b9c5e5;word-break:break-word
+}
+#lockPage{
+ position:fixed;inset:0;background:#080b18;
+ display:flex;justify-content:center;align-items:center;
+ padding:20px;z-index:10
+}
+.lockBox{
+ width:100%;max-width:340px;background:#11182d;
+ border:1px solid #6251cb;padding:25px;
+ border-radius:20px;text-align:center
+}
+.lockBox input{
+ width:100%;padding:16px;background:#080d1b;
+ color:white;border:1px solid #6251cb;
+ border-radius:10px;text-align:center;
+ font-size:24px;letter-spacing:8px;margin:15px 0
+}
+.lockBox button{width:100%;background:#5141a4}
+#message{color:#ff8ca9;font-size:13px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="lockPage">
+ <div class="lockBox">
+  <div style="font-size:45px">🎮</div>
+  <h2 id="lockTitle">GAMING CALCULATOR</h2>
+  <p id="lockText">Create your 4-digit PIN</p>
+  <input id="pin" type="password" inputmode="numeric"
+   maxlength="4" placeholder="••••">
+  <button onclick="unlock()">CONTINUE</button>
+  <p id="message"></p>
+ </div>
+</div>
+
+<div class="app hidden" id="calculator">
+ <h2>🎮 GAME CALC</h2>
+ <p class="subtitle">GAMING EDITION • VERSION 3.0</p>
+
+ <div class="display">
+  <input id="screen" value="0" readonly>
+ </div>
+
+ <div class="buttons">
+  <button class="clear" onclick="clearScreen()">AC</button>
+  <button onclick="del()">DEL</button>
+  <button onclick="add('%')">%</button>
+  <button class="operator" onclick="add('/')">÷</button>
+
+  <button onclick="add('7')">7</button>
+  <button onclick="add('8')">8</button>
+  <button onclick="add('9')">9</button>
+  <button class="operator" onclick="add('*')">×</button>
+
+  <button onclick="add('4')">4</button>
+  <button onclick="add('5')">5</button>
+  <button onclick="add('6')">6</button>
+  <button class="operator" onclick="add('-')">−</button>
+
+  <button onclick="add('1')">1</button>
+  <button onclick="add('2')">2</button>
+  <button onclick="add('3')">3</button>
+  <button class="operator" onclick="add('+')">+</button>
+
+  <button onclick="add('0')">0</button>
+  <button onclick="add('.')">.</button>
+  <button onclick="clearHistory()">H</button>
+  <button class="equal" onclick="calculate()">=</button>
+ </div>
+
+ <h3>🚀 QUICK APP SHORTCUTS</h3>
+ <div class="apps">
+  <a href="https://www.instagram.com/" target="_blank">📸 Instagram</a>
+  <a href="https://www.facebook.com/" target="_blank">📘 Facebook</a>
+  <a href="https://www.google.com/" target="_blank">🌐 Chrome / Search</a>
+  <a href="https://www.youtube.com/" target="_blank">▶ YouTube</a>
+ </div>
+
+ <h3>⚙️ CONTROL PANEL</h3>
+ <button class="action" onclick="toggleDisplay()">👁 Hide / Show Display</button>
+ <div id="history">🕘 History: Empty</div>
+ <button class="action" onclick="changePIN()">🔑 Change PIN</button>
+ <button class="action" onclick="lock()">🔒 Lock Calculator</button>
+</div>
+
+<script>
+let expression="";
+let hidden=false;
+let history=[];
+let setup=false;
+
+const screen=document.getElementById("screen");
+const pinInput=document.getElementById("pin");
+
+async function hashPIN(value){
+ const data=new TextEncoder().encode(value);
+ const hash=await crypto.subtle.digest("SHA-256",data);
+ return Array.from(new Uint8Array(hash))
+ .map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+
+function showLock(first){
+ setup=first;
+ document.getElementById("lockPage").classList.remove("hidden");
+ document.getElementById("calculator").classList.add("hidden");
+ document.getElementById("lockTitle").innerText=
+ first?"CREATE YOUR PIN":"GAMING CALCULATOR";
+ document.getElementById("lockText").innerText=
+ first?"Choose a 4-digit PIN":"Enter your PIN";
+ pinInput.value="";
+ document.getElementById("message").innerText="";
+}
+
+function showApp(){
+ document.getElementById("lockPage").classList.add("hidden");
+ document.getElementById("calculator").classList.remove("hidden");
+}
+
+async function unlock(){
+ const value=pinInput.value;
+ const msg=document.getElementById("message");
+ if(!/^\d{4}$/.test(value)){
+  msg.innerText="Enter exactly 4 digits";return;
+ }
+ try{
+  const saved=localStorage.getItem("gameCalcPIN");
+  if(setup||!saved){
+   localStorage.setItem("gameCalcPIN",await hashPIN(value));
+   showApp();
+  }else if(await hashPIN(value)===saved){
+   showApp();
+  }else{
+   msg.innerText="Wrong PIN. Try again.";
+   pinInput.value="";
+  }
+ }catch(e){
+  msg.innerText="Please open the HTTPS website.";
+ }
+}
+
+function add(v){expression+=v;update()}
+function update(){screen.value=expression||"0"}
+function clearScreen(){expression="";update()}
+function del(){expression=expression.slice(0,-1);update()}
+
+function calculate(){
+ try{
+  if(!expression||!/^[0-9+\-*/%.() ]+$/.test(expression))throw 0;
+  let result=Function('"use strict";return ('+expression+')')();
+  if(!Number.isFinite(result))throw 0;
+  history.unshift(expression+" = "+result);
+  history=history.slice(0,10);
+  expression=String(result);
+  update();
+  document.getElementById("history").innerText=
+   "🕘 HISTORY:\n"+history.join("\n");
+ }catch(e){
+  screen.value="Invalid";
+  expression="";
+ }
+}
+
+function clearHistory(){
+ history=[];
+ document.getElementById("history").innerText="🕘 History: Empty";
+}
+
+function toggleDisplay(){
+ hidden=!hidden;
+ screen.style.visibility=hidden?"hidden":"visible";
+}
+
+function lock(){
+ expression="";
+ update();
+ showLock(false);
+}
+
+async function changePIN(){
+ const old=prompt("Enter current PIN");
+ if(old===null)return;
+ if(await hashPIN(old)!==localStorage.getItem("gameCalcPIN")){
+  alert("Wrong PIN");return;
+ }
+ const next=prompt("Enter new 4-digit PIN");
+ if(next===null)return;
+ if(!/^\d{4}$/.test(next)){
+  alert("Enter exactly 4 digits");return;
+ }
+ const confirm=prompt("Confirm new PIN");
+ if(confirm!==next){
+  alert("PIN does not match");return;
+ }
+ localStorage.setItem("gameCalcPIN",await hashPIN(next));
+ alert("PIN changed successfully!");
+}
+
+showLock(!localStorage.getItem("gameCalcPIN"));
+</script>
+</body>
+</html>
+
+
+
+
+
